@@ -1,29 +1,46 @@
-# 1. Force 100% Exploitation (Disable randomness)
-agent.epsilon = 0.0
+"""
+Run a trained model in exploitation-only mode (no learning).
+Usage: python inference.py -load <model_path> [-sessions N]
+"""
+import argparse
 
-test_episodes = 5
-test_scores = []
+from environment import Environment
+from snakeAI import SnakeAI
 
-# Outer Loop: Play 5 test games
-for episode in range(test_episodes):
-    state = env.reset()
-    done = False
-    score = 0
-    
-    # Inner Loop: Play until death
-    while not done:
-        # Agent picks the best known action (no random moves)
-        action = agent.choose_action(state)
-        
-        # Environment reacts
-        next_state, reward, done = env.step(action)
-        
-        score += reward
-        state = next_state
-        
-        # Notice: agent.learn() is completely gone.
-        
-    test_scores.append(score)
-    
-    # Print the result of each game to the console
-    print(f"Test Game {episode + 1}: Final Score = {score}")
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("-load", required=True, help="Path to model file")
+    p.add_argument("-sessions", type=int, default=5,
+                   help="Number of test games to play")
+    args = p.parse_args()
+
+    env = Environment()
+    agent = SnakeAI()
+    agent.load(args.load)
+    agent.dontlearn = True
+    agent.epsilon = 0.0
+
+    for episode in range(1, args.sessions + 1):
+        state = env.reset()
+        done = False
+        score = 0
+        steps = 0
+        max_length = len(env.snake)
+
+        while not done:
+            action = agent.choose_action(state)
+            state, reward, done = env.step(action)
+            score += reward
+            steps += 1
+            if len(env.snake) > max_length:
+                max_length = len(env.snake)
+
+        print(
+            f"Game {episode}: score={score} | "
+            f"max length={max_length} | steps={steps}"
+        )
+
+
+if __name__ == "__main__":
+    main()
