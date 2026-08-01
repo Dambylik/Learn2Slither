@@ -158,6 +158,18 @@ class Environment:
 
     def _place_apples(self):
         """
-        Helper function to randomly place missing apples on empty cells.
+        Place 2 green apples and 1 red apple on empty cells.
         """
-        pass
+        # Reset current apples
+        self.green_apples = []
+        self.red_apple = None
+        
+        # Generate grid and filter empty cells (List Comprehension)
+        empty_cells = [(x, y) for x in range(self.width) for y in range(self.height) if (x, y) not in self.snake]
+        
+        # Select exactly 3 unique coordinates
+        chosen_cells = random.sample(empty_cells, 3)
+
+        # Assign to game variables
+        self.green_apples = [chosen_cells[0], chosen_cells[1]]
+        self.red_apple = chosen_cells[2]
