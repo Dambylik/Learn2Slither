@@ -3,17 +3,17 @@ import sys
 import time
 
 from environment import Environment
-from snakeAI import SnakeAI
+from interpreter import Interpreter
+from agent import SnakeAI
 
 CELL = 50          # pixels per cell
 FPS_NORMAL = 10    # human-readable speed
-FPS_FAST = 60
 
 COLORS = {
     "bg":     (30, 30, 30),
     "grid":   (50, 50, 50),
-    "snake":  (0, 200, 0),
-    "head":   (0, 255, 100),
+    "snake":  (50, 100, 255),
+    "head":   (100, 150, 255),
     "green":  (100, 255, 100),
     "red":    (220, 50, 50),
     "text":   (220, 220, 220),
@@ -24,6 +24,8 @@ ACTION_NAMES = ["UP", "LEFT", "DOWN", "RIGHT"]
 
 def parse_args():
     p = argparse.ArgumentParser(prog="snake")
+    p.add_argument("-size", type=int, default=10,
+                   help="Board size (NxN)")
     p.add_argument("-sessions", type=int, default=100,
                    help="Number of training sessions (games)")
     p.add_argument("-save", type=str, default=None,
@@ -77,10 +79,26 @@ def draw_board(screen, env, font):
     pygame.display.flip()
 
 
-def print_vision(state, action):
-    labels = ["UP", "LEFT", "DOWN", "RIGHT"]
-    rays = dict(zip(labels, state))
-    print("Vision:", rays, "| Action:", ACTION_NAMES[action])
+def print_vision(rays):
+    up, left, down, right = rays
+    up_col = list(reversed(up))
+    down_col = list(down)
+    left_row = list(reversed(left))
+    right_row = list(right)
+
+    h_pad = " " * ((len(left_row) - 1) * 2)
+
+    lines = []
+    for ch in up_col[:-1]:
+        lines.append(h_pad + ch)
+    left_part = " ".join(left_row[:-1])
+    right_part = " ".join(right_row[1:])
+    lines.append(left_part + " H " + right_part)
+    for ch in down_col[1:]:
+        lines.append(h_pad + ch)
+
+    print("\n".join(lines))
+    print()
 
 
 def run(args):
@@ -89,7 +107,7 @@ def run(args):
     if visual:
         import pygame
         pygame.init()
-        env_tmp = Environment()
+        env_tmp = Environment(args.size)
         screen = pygame.display.set_mode(
             (env_tmp.width * CELL, env_tmp.height * CELL)
         )
@@ -100,19 +118,21 @@ def run(args):
         pygame = None
         screen = font = clock = None
 
-    env = Environment()
+    env = Environment(args.size)
+    interpreter = Interpreter()
     agent = SnakeAI()
 
     if args.load:
         agent.load(args.load)
-        print(f"Model loaded from {args.load}")
+        print(f"Load trained model from {args.load}")
 
     if args.dontlearn:
         agent.dontlearn = True
         agent.epsilon = 0.0
 
     for session in range(1, args.sessions + 1):
-        state = env.reset()
+        env.reset()
+        state = interpreter.get_state(env)
         done = False
         max_length = len(env.snake)
         steps = 0
@@ -127,10 +147,21 @@ def run(args):
             action = agent.choose_action(state)
 
             if visual:
-                print_vision(state, action)
+                print_vision(interpreter.get_full_rays(env))
+                print("Action:", ACTION_NAMES[action])
+                key = agent._key(state)
+                q = agent.q_table.get(key, [0.0, 0.0, 0.0, 0.0])
+                print(f"Q-values: UP={q[0]:.2f} LEFT={q[1]:.2f} "
+                      f"DOWN={q[2]:.2f} RIGHT={q[3]:.2f}")
 
-            next_state, reward, done = env.step(action)
+            event = env.step(action)
+            done = env.done
+            reward = interpreter.get_reward(event)
+            next_state = interpreter.get_state(env)
             agent.learn(state, action, reward, next_state, done)
+
+            if visual:
+                print("Reward:", reward)
 
             state = next_state
             steps += 1
@@ -156,13 +187,13 @@ def run(args):
             agent.decay_epsilon()
 
         print(
-            f"Session {session}/{args.sessions} | "
-            f"max length: {max_length} | max duration: {steps} steps"
+            f"Gave over, max length = {max_length}, "
+            f"max duration = {steps}"
         )
 
     if args.save:
         agent.save(args.save)
-        print(f"Model saved to {args.save}")
+        print(f"Save learning state in {args.save}")
 
     if visual:
         pygame.quit()

@@ -10,16 +10,21 @@ class SnakeAI:
         self.discount = 0.9
         self.dontlearn = False
 
+    def _key(self, state):
+        return state
+
     def _init_state(self, state):
-        if state not in self.q_table:
-            self.q_table[state] = [0.0, 0.0, 0.0, 0.0]
+        key = self._key(state)
+        if key not in self.q_table:
+            self.q_table[key] = [0.0, 0.0, 0.0, 0.0]
 
     def choose_action(self, state):
         self._init_state(state)
         if not self.dontlearn and random.random() < self.epsilon:
             return random.randint(0, 3)
-        q_values = self.q_table[state]
-        return q_values.index(max(q_values))
+        return self.q_table[self._key(state)].index(
+            max(self.q_table[self._key(state)])
+        )
 
     def learn(self, state, action, reward, next_state, done):
         if self.dontlearn:
@@ -27,12 +32,14 @@ class SnakeAI:
         self._init_state(state)
         self._init_state(next_state)
 
-        current_q = self.q_table[state][action]
-        future_q = 0.0 if done else max(self.q_table[next_state])
+        key = self._key(state)
+        next_key = self._key(next_state)
+        current_q = self.q_table[key][action]
+        future_q = 0.0 if done else max(self.q_table[next_key])
         new_q = current_q + self.lr * (
             reward + self.discount * future_q - current_q
         )
-        self.q_table[state][action] = new_q
+        self.q_table[key][action] = new_q
 
     def decay_epsilon(self):
         self.epsilon = max(0.01, self.epsilon * 0.995)
