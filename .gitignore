@@ -1,2 +1,9 @@
 .venv/
 __pycache__
+docs/adr/0001-json-safe-qtable-serialization.md
+.gitignore
+CLAUDE.md
+CLAUDE.md
+docs/adr/0002-reward-shaping-empty-move-penalty.md
+docs/agents/domain.md
+docs/agents/issue-tracker.md

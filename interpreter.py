@@ -2,7 +2,7 @@ REWARDS = {
     "green": 10,
     "red": -10,
     "death": -100,
-    "none": 0,
+    "none": -1,
 }
 
 

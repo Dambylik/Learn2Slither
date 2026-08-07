@@ -1,6 +1,5 @@
 import argparse
 import sys
-import time
 
 from environment import Environment
 from interpreter import Interpreter
@@ -41,7 +40,7 @@ def parse_args():
     return p.parse_args()
 
 
-def draw_board(screen, env, font):
+def draw_board(screen, env):
     import pygame
     screen.fill(COLORS["bg"])
     w, h = env.width, env.height
@@ -112,11 +111,10 @@ def run(args):
             (env_tmp.width * CELL, env_tmp.height * CELL)
         )
         pygame.display.set_caption("Learn2Slither")
-        font = pygame.font.SysFont(None, 24)
         clock = pygame.time.Clock()
     else:
         pygame = None
-        screen = font = clock = None
+        screen = clock = None
 
     env = Environment(args.size)
     interpreter = Interpreter()
@@ -136,6 +134,9 @@ def run(args):
         done = False
         max_length = len(env.snake)
         steps = 0
+        # ponytail: cap idle looping; resets on every green so a snake
+        # that keeps eating keeps playing. 200 = 2x the board.
+        starving = 0
 
         while not done:
             if visual:
@@ -169,8 +170,12 @@ def run(args):
             if length > max_length:
                 max_length = length
 
+            starving = 0 if event == "green" else starving + 1
+            if starving >= 200:
+                done = True
+
             if visual:
-                draw_board(screen, env, font)
+                draw_board(screen, env)
                 if args.step_by_step:
                     waiting = True
                     while waiting:
@@ -187,7 +192,7 @@ def run(args):
             agent.decay_epsilon()
 
         print(
-            f"Gave over, max length = {max_length}, "
+            f"Game over, max length = {max_length}, "
             f"max duration = {steps}"
         )
 
