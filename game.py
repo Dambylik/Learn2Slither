@@ -134,8 +134,6 @@ def run(args):
         done = False
         max_length = len(env.snake)
         steps = 0
-        # ponytail: cap idle looping; resets on every green so a snake
-        # that keeps eating keeps playing. 200 = 2x the board.
         starving = 0
 
         while not done:

@@ -4,10 +4,6 @@ A Snake that teaches **itself** to play using **Q-learning** — a form of
 reinforcement learning. Nobody tells the snake the rules; it discovers them by
 playing thousands of games and remembering what worked.
 
-This README doubles as a gentle intro to reinforcement learning. If the terms
-`state`, `reward`, or `Q-value` are new to you, start at
-[Concepts](#concepts-a-5-minute-rl-primer).
-
 ---
 
 ## Table of contents
