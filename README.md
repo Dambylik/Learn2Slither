@@ -16,7 +16,8 @@ playing thousands of games and remembering what worked.
 6. [Q-learning: the learning rule](#q-learning-the-learning-rule)
 7. [Running it, step by step](#running-it-step-by-step)
 8. [The models & learning progression](#the-models--learning-progression)
-9. [Project structure](#project-structure)
+9. [Strategy comparison](#strategy-comparison)
+10. [Project structure](#project-structure)
 
 ---
 
@@ -368,6 +369,57 @@ epsilon.
 
 ---
 
+## Strategy comparison
+
+To measure the effect of different update strategies and hyperparameters, five
+models were trained for 1000 sessions each and evaluated over 20 games with
+`-dontlearn` (no learning, pure exploitation).
+
+What we are measuring:
+- **avg length** — how long the snake grows on average; the main quality metric
+- **max length** — the best single game; shows the ceiling of what the strategy learned
+- **avg duration** — average steps per game; high duration with low length means the snake survives but avoids food (looping)
+
+### How they were trained
+
+```bash
+python3 game.py -sessions 1000 -visual off -strategy standard -lr 0.1 -discount 0.9 -save models/1000sess_standard_baseline.json
+python3 game.py -sessions 1000 -visual off -strategy standard -lr 0.5 -discount 0.9 -save models/1000sess_standard_lr05.json
+python3 game.py -sessions 1000 -visual off -strategy standard -lr 0.1 -discount 0.3 -save models/1000sess_standard_disc03.json
+python3 game.py -sessions 1000 -visual off -strategy greedy   -lr 0.1              -save models/1000sess_greedy_lr01.json
+python3 game.py -sessions 1000 -visual off -strategy greedy   -lr 0.5              -save models/1000sess_greedy_lr05.json
+```
+
+### How they were evaluated
+
+```bash
+python3 game.py -load models/1000sess_standard_baseline.json -dontlearn -sessions 20 -visual off
+python3 game.py -load models/1000sess_standard_lr05.json     -dontlearn -sessions 20 -visual off
+python3 game.py -load models/1000sess_standard_disc03.json   -dontlearn -sessions 20 -visual off
+python3 game.py -load models/1000sess_greedy_lr01.json       -dontlearn -sessions 20 -visual off
+python3 game.py -load models/1000sess_greedy_lr05.json       -dontlearn -sessions 20 -visual off
+```
+
+### Results
+
+| Model | Strategy | lr | discount | Avg length | Max length | Avg duration |
+|-------|----------|----|----------|:----------:|:----------:|:------------:|
+| standard_baseline | standard | 0.1 | 0.9 | 7.1 | 13 | 102 |
+| standard_lr05 | standard | 0.5 | 0.9 | 6.9 | 14 | 47 |
+| standard_disc03 | standard | 0.1 | 0.3 | 6.4 | 14 | 103 |
+| **greedy_lr01** | greedy | 0.1 | — | **8.7** | **16** | 76 |
+| greedy_lr05 | greedy | 0.5 | — | 5.9 | 11 | 77 |
+
+### Key takeaways
+
+- **greedy_lr01 wins** on avg and max length — the snake learns well even without discounting future rewards
+- **greedy_lr05** performs worst — a high learning rate with greedy strategy causes Q-values to overshoot and become unstable
+- **standard_baseline** is the most consistent — high avg duration means it survives longer per game
+- **higher lr (0.5)** hurts in both strategies — Q-values overshoot
+- **low discount (0.3)** slightly hurts vs baseline — being shortsighted costs a little
+
+---
+
 ## Project structure
 
 ```
@@ -377,7 +429,6 @@ epsilon.
 ├── interpreter.py   # 4 rays → state, and event → reward                 (eyes + judge)
 ├── agent.py         # Q-table, ε-greedy choice, Bellman update, save/load (the brain)
 ├── models/          # 1 / 10 / 100 / 1000 / 5000-session trained brains
-├── docs/adr/        # architecture decision records (why the code is shaped this way)
 └── requirements.txt
 ```
 

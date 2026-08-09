@@ -37,6 +37,12 @@ def parse_args():
                    help="Exploitation only — do not update Q-table")
     p.add_argument("-step-by-step", dest="step_by_step", action="store_true",
                    help="Pause between agent moves (press any key to advance)")
+    p.add_argument("-lr", type=float, default=0.1,
+                   help="Learning rate (default 0.1)")
+    p.add_argument("-discount", type=float, default=0.9,
+                   help="Discount factor gamma (default 0.9)")
+    p.add_argument("-strategy", choices=["standard", "greedy"], default="standard",
+                   help="Q-update strategy: standard (Bellman) or greedy (no discount)")
     return p.parse_args()
 
 
@@ -118,7 +124,7 @@ def run(args):
 
     env = Environment(args.size)
     interpreter = Interpreter()
-    agent = SnakeAI()
+    agent = SnakeAI(lr=args.lr, discount=args.discount, strategy=args.strategy)
 
     if args.load:
         agent.load(args.load)
@@ -148,15 +154,14 @@ def run(args):
             if visual:
                 print_vision(interpreter.get_full_rays(env))
                 print("Action:", ACTION_NAMES[action])
-                key = agent._key(state)
-                q = agent.q_table.get(key, [0.0, 0.0, 0.0, 0.0])
+                q = agent.q_table.get(state, [0.0, 0.0, 0.0, 0.0])
                 print(f"Q-values: UP={q[0]:.2f} LEFT={q[1]:.2f} "
                       f"DOWN={q[2]:.2f} RIGHT={q[3]:.2f}")
 
             event = env.step(action)
             done = env.done
             reward = interpreter.get_reward(event)
-            next_state = interpreter.get_state(env)
+            next_state = interpreter.get_state(env) if not done else state
             agent.learn(state, action, reward, next_state, done)
 
             if visual:
