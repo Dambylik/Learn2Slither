@@ -11,7 +11,7 @@ class Interpreter:
         if not env.snake:
             raise ValueError("Snake is empty")
 
-        #UP, LEFT, DOWN, RIGHT
+        # UP, LEFT, DOWN, RIGHT
         ray_dirs = [(0, -1), (-1, 0), (0, 1), (1, 0)]
         vision = []
         head_x, head_y = env.snake[0]

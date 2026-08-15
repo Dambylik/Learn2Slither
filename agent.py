@@ -3,7 +3,6 @@ import json
 
 
 def _retuple(obj):
-    # json.loads gives lists; the Q-table is keyed by nested tuples.
     if isinstance(obj, list):
         return tuple(_retuple(x) for x in obj)
     return obj
@@ -51,7 +50,6 @@ class SnakeAI:
         self.epsilon = max(0.01, self.epsilon * 0.995)
 
     def save(self, path):
-        # State keys are nested tuples; json.dumps round-trips them exactly.
         serialisable = {json.dumps(k): v for k, v in self.q_table.items()}
         with open(path, "w") as f:
             json.dump({

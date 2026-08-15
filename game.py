@@ -5,8 +5,8 @@ from environment import Environment
 from interpreter import Interpreter
 from agent import SnakeAI
 
-CELL = 50          # pixels per cell
-FPS_NORMAL = 10    # human-readable speed
+CELL = 50
+FPS_NORMAL = 10
 
 COLORS = {
     "bg":     (30, 30, 30),
@@ -35,14 +35,22 @@ def parse_args():
                    help="Graphical window on or off")
     p.add_argument("-dontlearn", action="store_true",
                    help="Exploitation only — do not update Q-table")
-    p.add_argument("-step-by-step", dest="step_by_step", action="store_true",
-                   help="Pause between agent moves (press any key to advance)")
+    p.add_argument(
+        "-step-by-step",
+        dest="step_by_step",
+        action="store_true",
+        help="Pause between agent moves (press any key to advance)",
+    )
     p.add_argument("-lr", type=float, default=0.1,
                    help="Learning rate (default 0.1)")
     p.add_argument("-discount", type=float, default=0.9,
                    help="Discount factor gamma (default 0.9)")
-    p.add_argument("-strategy", choices=["standard", "greedy"], default="standard",
-                   help="Q-update strategy: standard (Bellman) or greedy (no discount)")
+    p.add_argument(
+        "-strategy",
+        choices=["standard", "greedy"],
+        default="standard",
+        help="Q-update strategy: standard (Bellman) or greedy (no discount)",
+    )
     return p.parse_args()
 
 
